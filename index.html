@@ -1,0 +1,1641 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light dark" />
+<link rel="icon" href="data:," />
+<title>Creador de prompts</title>
+<style>
+  :root{
+    color-scheme: light dark;
+    --bg:#f4f3fa; --surface:#ffffff; --surface2:#eceaf7; --text:#211f3d; --dim:#5b5878;
+    --border:#d9d6ec; --accent:#2b2a6b; --on-accent:#ffffff; --amber:#b45309; --teal:#0f766e;
+    --code-bg:#211f3d; --code-text:#f3f1ff; --radius:14px;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --bg:#141327; --surface:#1f1d3a; --surface2:#29264d; --text:#f1effc; --dim:#b3b0d4;
+      --border:#3a3766; --accent:#a5a3ff; --on-accent:#17142f; --amber:#fbbf24; --teal:#2dd4bf;
+      --code-bg:#100e24; --code-text:#eceaff;
+    }
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  @media (prefers-reduced-motion: reduce){ html{scroll-behavior:auto} }
+  body{margin:0;background:var(--bg);color:var(--text);
+    font-family:system-ui,-apple-system,"Segoe UI",sans-serif;
+    padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));}
+  button,input,textarea,select,summary{min-height:2.25rem;font:inherit}
+  button{cursor:pointer}
+  button:disabled{cursor:wait;opacity:.6}
+  main{max-width:48rem;margin:0 auto;padding:0 1rem 4rem}
+  header{padding:1.5rem 0 .5rem}
+  h1{font-size:1.65rem;line-height:1.15;margin:0;font-weight:800;letter-spacing:-.02em}
+  @media(min-width:640px){h1{font-size:1.9rem}}
+  .lede{margin:.6rem 0 0;max-width:36rem;font-size:1rem;line-height:1.55;color:var(--dim)}
+  .lede strong{color:var(--text)}
+  .honest{display:inline-block;margin:.85rem 0 0;background:var(--surface2);border:1px solid var(--border);
+    border-radius:999px;padding:.45rem .9rem;font-size:.86rem;font-weight:600;line-height:1.45}
+  .card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:1rem}
+  @media(min-width:640px){.card{padding:1.5rem}}
+  .chip{border-radius:999px;padding:.5rem 1rem;font-size:.9rem;font-weight:700;
+    border:1px solid var(--border);background:var(--surface);color:var(--text)}
+  .chip[aria-checked="true"]{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
+  label.field{display:block;font-size:.88rem;font-weight:600;margin-bottom:.3rem}
+  label.field .opt{font-weight:400;color:var(--dim)}
+  .input{width:100%;border-radius:.55rem;border:1px solid var(--border);background:var(--surface);
+    color:var(--text);padding:.65rem .8rem;font-size:1rem}
+  .input::placeholder{color:var(--dim)}
+  .input:focus{outline:2px solid var(--accent);outline-offset:0}
+  textarea.input{resize:vertical;line-height:1.5}
+  .btn{border-radius:999px;padding:.55rem 1.1rem;font-size:.9rem;font-weight:700;
+    border:1px solid var(--border);background:var(--surface);color:var(--text)}
+  .btn-primary{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
+  .tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:.5rem;padding:.9rem 0}
+  .tab{border:2px solid var(--border);background:var(--surface);border-radius:.65rem;
+    padding:.75rem .4rem;text-align:center;color:var(--text)}
+  .tab[aria-selected="true"]{border-color:var(--accent);background:var(--surface2)}
+  .tab .t{display:block;font-weight:700;font-size:.9rem;line-height:1.2}
+  @media(min-width:640px){.tab .t{font-size:1rem}}
+  .tab .d{display:none;font-size:.75rem;color:var(--dim);margin-top:.15rem;line-height:1.3}
+  @media(min-width:640px){.tab .d{display:block}}
+  .examples{padding:.4rem 0 .8rem}
+  .examples p{margin:0 0 .5rem;font-size:.88rem;font-weight:600;color:var(--dim)}
+  .examples .row{display:flex;flex-wrap:wrap;gap:.5rem}
+  .example-btn{border-radius:999px;border:1px solid var(--border);background:var(--surface);
+    color:var(--text);padding:.5rem .9rem;font-size:.88rem;font-weight:600}
+  .form-card{display:flex;flex-direction:column;gap:1.7rem;scroll-margin-top:1rem}
+  .step-title{display:flex;align-items:center;gap:.6rem;font-size:1rem;font-weight:700;margin:0}
+  .step-num{display:flex;align-items:center;justify-content:center;width:1.75rem;height:1.75rem;
+    border-radius:999px;background:var(--accent);color:var(--on-accent);font-size:.88rem;font-weight:700;flex-shrink:0}
+  .tipo-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:.5rem;margin-top:.75rem}
+  @media(min-width:1024px){.tipo-grid{grid-template-columns:repeat(4,1fr)}}
+  .tipo-btn{border:2px solid var(--border);background:var(--surface);border-radius:.65rem;
+    padding:.75rem;text-align:left;color:var(--text)}
+  .tipo-btn[aria-checked="true"]{border-color:var(--accent);background:var(--surface2)}
+  .tipo-btn .t{display:block;font-weight:700;font-size:1rem}
+  .tipo-btn .d{display:block;font-size:.75rem;color:var(--dim);margin-top:.15rem;line-height:1.3}
+  .chip-row{display:flex;flex-wrap:wrap;gap:.5rem;margin-top:.75rem}
+  .detalle-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:.5rem;margin-top:.75rem}
+  .detalle-btn{border:2px solid var(--border);background:var(--surface);border-radius:.65rem;
+    padding:.65rem .4rem;text-align:center;color:var(--text)}
+  .detalle-btn[aria-checked="true"]{border-color:var(--accent);background:var(--surface2)}
+  .detalle-btn .t{display:block;font-weight:700;font-size:.9rem}
+  @media(min-width:640px){.detalle-btn .t{font-size:1rem}}
+  .detalle-btn .d{display:block;font-size:.75rem;color:var(--dim);margin-top:.15rem;line-height:1.3}
+  .fields{display:flex;flex-direction:column;gap:1rem;margin-top:.75rem}
+  .two-col{display:grid;gap:1rem}
+  @media(min-width:640px){.two-col{grid-template-columns:1fr 1fr}}
+  .req{color:var(--amber)}
+  .error{color:var(--amber);font-size:.9rem;font-weight:600;margin:.45rem 0 0;line-height:1.5}
+  .status{color:var(--dim);font-size:.9rem;margin:.5rem 0 0}
+  .status.center{text-align:center}
+  .ok{color:var(--teal);font-size:.9rem;font-weight:600;margin:.5rem 0 0}
+  .generate{width:100%;border-radius:999px;border:none;
+    background:var(--accent);color:var(--on-accent);padding:.9rem 1.5rem;font-size:1.1rem;font-weight:700}
+  .notice{background:var(--surface2);border-radius:.65rem;padding:.8rem 1rem;font-size:.9rem;line-height:1.55;margin:0}
+  .intro{color:var(--dim);font-size:1rem;line-height:1.6;margin:0}
+  .intro strong{color:var(--text)}
+  .idea-h{font-size:1.1rem;margin:0}
+  .questions{border-top:1px solid var(--border);padding-top:1.2rem;display:flex;flex-direction:column;gap:1.2rem;scroll-margin-top:1rem}
+  fieldset{border:none;margin:0;padding:0}
+  legend{font-size:1rem;font-weight:600;padding:0}
+  .result-wrap{padding-top:2rem;scroll-margin-top:1rem}
+  .result{display:flex;flex-direction:column;gap:.8rem}
+  .result-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.5rem}
+  .result-head .meta{font-size:.9rem;color:var(--dim);margin:0}
+  .result-head .meta strong{font-size:1rem;color:var(--text)}
+  .correcciones{background:var(--surface2);border-radius:var(--radius);padding:.9rem 1rem}
+  .correcciones p{margin:0;font-size:.9rem;font-weight:700}
+  .correcciones ul{margin:.35rem 0 .8rem;padding:0;list-style:none;font-size:.9rem;line-height:1.55}
+  .correcciones ul:last-child{margin-bottom:0}
+  .correcciones summary{cursor:pointer;font-size:.9rem;font-weight:600;color:var(--teal);margin-top:.5rem}
+  .variant{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);overflow:hidden}
+  .variant-head{display:flex;flex-wrap:wrap;align-items:flex-start;justify-content:space-between;gap:.5rem;padding:1rem 1rem 0}
+  .variant-head h3{font-size:1rem;margin:0}
+  .variant-head .meta{margin:.3rem 0 0;font-size:.88rem;color:var(--dim);line-height:1.5}
+  .variant-head .meta b{color:var(--teal)}
+  .copy-btn{border-radius:999px;border:none;background:var(--accent);color:var(--on-accent);
+    padding:.5rem 1rem;font-size:.88rem;font-weight:700;flex-shrink:0}
+  .copy-btn.done{background:var(--teal);color:#fff}
+  .vars{margin:.8rem 1rem 0;background:var(--surface2);border-radius:.65rem;padding:.8rem}
+  .vars p{margin:0;font-size:.9rem;font-weight:600}
+  .vars p span{font-weight:400;color:var(--dim)}
+  .vars .grid{display:grid;gap:.5rem;margin-top:.5rem}
+  @media(min-width:640px){.vars .grid{grid-template-columns:1fr 1fr}}
+  pre.prompt{margin:.8rem 1rem;background:var(--code-bg);color:var(--code-text);border-radius:.65rem;
+    padding:1rem;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.88rem;line-height:1.6;
+    white-space:pre-wrap;word-break:break-word;max-height:26rem;overflow:auto}
+  pre.original{margin:.5rem 0 0;background:var(--code-bg);color:var(--code-text);border-radius:.65rem;
+    padding:.8rem;font-family:ui-monospace,Menlo,monospace;font-size:.88rem;line-height:1.6;
+    white-space:pre-wrap;word-break:break-word;max-height:12rem;overflow:auto}
+  .adjust{border-top:1px solid var(--border);padding:.8rem 1rem}
+  .adjust p{margin:0;font-size:.9rem;font-weight:600}
+  .adjust p span{font-weight:400;color:var(--dim)}
+  .adjust .row{display:flex;flex-wrap:wrap;gap:.5rem;margin-top:.5rem}
+  .adjust .free{display:flex;gap:.5rem;margin-top:.5rem}
+  .adjust .free .input{flex:1;min-width:0}
+  .nota{background:var(--surface2);border-radius:var(--radius);padding:.9rem 1rem;font-size:.9rem;line-height:1.6;margin:0}
+  .history{padding-top:2.5rem}
+  .history h2{font-size:1.25rem;margin:0}
+  .history .empty{color:var(--dim);font-size:1rem;line-height:1.6;margin:.5rem 0 0}
+  .history ul{list-style:none;margin:.8rem 0 0;padding:0;display:flex;flex-direction:column;gap:.5rem}
+  .history li{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius)}
+  .hist-row{display:flex;align-items:flex-start;gap:.5rem;padding:.8rem 1rem}
+  .hist-open{flex:1;min-width:0;text-align:left;background:none;border:none;color:var(--text);padding:0}
+  .hist-open .obj{display:block;font-size:1rem;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .hist-open .meta{display:block;font-size:.88rem;color:var(--dim);margin-top:.15rem}
+  .hist-btn{flex-shrink:0;border-radius:999px;border:1px solid var(--border);background:var(--surface);
+    color:var(--text);padding:.4rem .8rem;font-size:.88rem;font-weight:600}
+  .hist-del{flex-shrink:0;border-radius:999px;border:none;background:none;color:var(--amber);
+    padding:.4rem .6rem;font-size:.88rem;font-weight:600}
+  .hist-body{border-top:1px solid var(--border);padding:1rem}
+  footer{padding-top:2.5rem;color:var(--dim);font-size:.85rem;line-height:1.6}
+  [hidden]{display:none !important}
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>¿Qué prompt necesitas hoy?</h1>
+    <p class="lede">Crea uno desde cero, mejora uno que ya tengas o parte de una idea en bruto.
+      Siempre recibes <strong>2 variantes listas para copiar</strong>, adaptadas a cómo entiende cada IA.</p>
+    <p class="honest">Genera con plantillas inteligentes en tu navegador · Gratis y sin clave · Ningún dato sale de tu navegador.</p>
+  </header>
+
+  <div class="tabs" role="tablist" aria-label="Modo de trabajo">
+    <button type="button" class="tab" id="tab-crear" role="tab" aria-selected="true">
+      <span class="t">Crear prompt</span><span class="d">Desde cero, paso a paso</span></button>
+    <button type="button" class="tab" id="tab-mejorar" role="tab" aria-selected="false">
+      <span class="t">Mejorar un prompt</span><span class="d">Pega el tuyo y lo reestructuro</span></button>
+    <button type="button" class="tab" id="tab-idea" role="tab" aria-selected="false">
+      <span class="t">Idea en bruto</span><span class="d">Sin saber por dónde empezar</span></button>
+  </div>
+
+  <div id="panel-crear">
+    <section class="examples" aria-label="Ejemplos para empezar rápido">
+      <p>Empieza con un ejemplo:</p>
+      <div class="row" id="examples-row"></div>
+    </section>
+    <div class="card form-card" id="form-crear">
+      <p class="notice" id="aviso-formulario" role="status" hidden></p>
+      <section aria-label="Paso 1: tipo de prompt">
+        <h2 class="step-title"><span class="step-num">1</span>Tipo de prompt</h2>
+        <div class="tipo-grid" id="tipo-crear" role="radiogroup" aria-label="Tipo de prompt"></div>
+      </section>
+      <section aria-label="Paso 2: IA de destino">
+        <h2 class="step-title"><span class="step-num">2</span>¿En qué IA lo vas a usar?</h2>
+        <div class="chip-row" id="destino-crear" role="radiogroup" aria-label="IA de destino"></div>
+      </section>
+      <section aria-label="Paso 3: tu objetivo">
+        <h2 class="step-title"><span class="step-num">3</span>Cuéntame qué quieres lograr</h2>
+        <div class="fields">
+          <div>
+            <label class="field" for="objetivo">Objetivo <span class="req">*</span></label>
+            <textarea class="input" id="objetivo" rows="3"
+              placeholder="Ej.: mensajes de seguimiento para clientes que dejaron de responder, sin sonar insistente"></textarea>
+            <p class="error" id="error-objetivo" role="alert" hidden></p>
+          </div>
+          <div>
+            <label class="field" for="contexto">Contexto <span class="opt">(para quién, dónde, con qué datos)</span></label>
+            <textarea class="input" id="contexto" rows="2"
+              placeholder="Ej.: alumnos adultos de mi curso de Ventas con IA; venden por WhatsApp"></textarea>
+          </div>
+          <div class="two-col">
+            <div>
+              <label class="field" for="tono">Tono / estilo</label>
+              <input class="input" id="tono" type="text" placeholder="Ej.: cercano y profesional" />
+            </div>
+            <div>
+              <label class="field" for="restricciones">Restricciones / qué evitar</label>
+              <input class="input" id="restricciones" type="text" placeholder="Ej.: máximo 60 palabras; sin sonar desesperado" />
+            </div>
+          </div>
+        </div>
+      </section>
+      <section aria-label="Paso 4: nivel de detalle">
+        <h2 class="step-title"><span class="step-num">4</span>Nivel de detalle</h2>
+        <div class="detalle-grid" id="detalle-crear" role="radiogroup" aria-label="Nivel de detalle"></div>
+      </section>
+      <div>
+        <button type="button" class="generate" id="btn-generar">Generar prompts</button>
+        <p class="status center">Se arma al instante en tu navegador, sin enviar nada a ningún servidor.</p>
+      </div>
+    </div>
+  </div>
+
+  <div id="panel-mejorar" hidden>
+    <div class="card form-card" id="form-mejorar">
+      <p class="intro">Pega un prompt que ya tengas. Lo analizo aquí mismo —objetivo, contexto, restricciones,
+        formato de salida y variables— y te entrego una variante <strong>fiel a tu original, reestructurada</strong>,
+        y otra <strong>con un enfoque distinto</strong>, con la lista de qué se corrigió.</p>
+      <section aria-label="Paso 1: tipo de prompt a mejorar">
+        <h2 class="step-title"><span class="step-num">1</span>¿Qué tipo de prompt es?</h2>
+        <div class="tipo-grid" id="tipo-mejorar" role="radiogroup" aria-label="Tipo de prompt a mejorar"></div>
+      </section>
+      <section aria-label="Paso 2: IA de destino de la mejora">
+        <h2 class="step-title"><span class="step-num">2</span>¿En qué IA lo vas a usar?</h2>
+        <div class="chip-row" id="destino-mejorar" role="radiogroup" aria-label="IA de destino de la mejora"></div>
+      </section>
+      <section aria-label="Paso 3: tu prompt actual">
+        <h2 class="step-title"><span class="step-num">3</span>Pega tu prompt actual</h2>
+        <div class="fields">
+          <div>
+            <label class="field" for="prompt-original">Tu prompt <span class="req">*</span></label>
+            <textarea class="input" id="prompt-original" rows="7"
+              placeholder="Ej.: Hazme un mensaje para vender mi curso a [nombre del cliente], que sea corto y convincente…"></textarea>
+            <p class="error" id="error-original" role="alert" hidden></p>
+          </div>
+          <div>
+            <label class="field" for="que-mejorar">¿Qué quieres mejorar? <span class="opt">(opcional)</span></label>
+            <input class="input" id="que-mejorar" type="text"
+              placeholder="Ej.: que suene menos insistente y pida una respuesta concreta" />
+          </div>
+        </div>
+      </section>
+      <section aria-label="Paso 4: nivel de detalle de la mejora">
+        <h2 class="step-title"><span class="step-num">4</span>Nivel de detalle</h2>
+        <div class="detalle-grid" id="detalle-mejorar" role="radiogroup" aria-label="Nivel de detalle de la mejora"></div>
+      </section>
+      <div>
+        <button type="button" class="generate" id="btn-mejorar">Mejorar mi prompt</button>
+        <p class="status center">El análisis se hace en tu navegador; tu prompt no sale de aquí.</p>
+      </div>
+    </div>
+  </div>
+
+  <div id="panel-idea" hidden>
+    <div class="card form-card" id="form-idea">
+      <div>
+        <h2 class="idea-h">¿Qué quieres lograr?</h2>
+        <p class="intro" style="margin-top:.3rem">Cuéntamelo en tus palabras, sin tecnicismos. Te haré 2 o 3 preguntas cortas
+          y con tus respuestas relleno el formulario por ti.</p>
+      </div>
+      <section aria-label="Tu intención">
+        <p style="margin:0 0 .2rem;font-size:.9rem;font-weight:600">Quiero… <span style="font-weight:400;color:var(--dim)">(opcional)</span></p>
+        <div class="chip-row" id="intenciones" role="radiogroup" aria-label="Intención" style="margin-top:.4rem"></div>
+      </section>
+      <div>
+        <label class="field" for="idea">Tu idea, en una frase <span class="req">*</span></label>
+        <textarea class="input" id="idea" rows="3"></textarea>
+      </div>
+      <div>
+        <button type="button" class="generate" id="btn-idea">Ayúdame a completarla</button>
+      </div>
+      <div class="questions" id="preguntas" hidden></div>
+      <p class="error" id="error-idea" role="alert" hidden></p>
+    </div>
+  </div>
+
+  <div class="result-wrap" id="result-wrap" hidden></div>
+
+  <section class="history" aria-label="Historial de prompts">
+    <h2>Tu historial</h2>
+    <p class="empty" id="history-empty">Todavía no has generado prompts. Cuando generes el primero,
+      quedará guardado aquí, en este navegador, para revisarlo y reutilizarlo.</p>
+    <ul id="history-list"></ul>
+  </section>
+
+  <footer>
+    <p>Tu historial vive solo en este navegador: si cambias de dispositivo o borras los datos
+      del navegador, no se conserva.</p>
+  </footer>
+</main>
+<script>
+"use strict";
+/* ============ Datos ============ */
+var TIPOS = [
+  { id:"texto", label:"Texto", desc:"Escribir, resumir, enseñar, vender", destinos:["ChatGPT","Claude","Gemini","DeepSeek","Muse"] },
+  { id:"imagen", label:"Imagen", desc:"Ilustraciones, fotos, diseños", destinos:["Midjourney","DALL·E / GPT Image","Flux","Stable Diffusion"] },
+  { id:"video", label:"Video", desc:"Clips cortos, anuncios, reels", destinos:["Sora","Runway","Veo","Kling"] },
+  { id:"codigo", label:"Código", desc:"Programar, corregir, refactorizar", destinos:["Cursor","Copilot"] }
+];
+var DETALLES = [
+  { id:"compacto", label:"Compacto", desc:"Breve y directo" },
+  { id:"estandar", label:"Estándar", desc:"Equilibrio recomendado" },
+  { id:"avanzado", label:"Avanzado", desc:"Máximo control" }
+];
+var AJUSTES_RAPIDOS = [
+  { id:"mas_corto", label:"Más corto" },
+  { id:"mas_tecnico", label:"Más técnico" },
+  { id:"mas_creativo", label:"Más creativo" },
+  { id:"otro_tono", label:"Otro tono" }
+];
+var EJEMPLOS = [
+  { titulo:"Ventas: seguimiento sin presionar", tipo:"texto", destino:"ChatGPT",
+    objetivo:"Crear mensajes de seguimiento para clientes que dejaron de responder, sin sonar insistente",
+    contexto:"Alumnos adultos de un curso de Ventas con IA; venden productos y servicios por WhatsApp",
+    tono:"Cercano y profesional", restricciones:"Máximo 60 palabras por mensaje; nada de «solo paso a saludar»", detalle:"estandar" },
+  { titulo:"Curso/clase: plan de sesión", tipo:"texto", destino:"Claude",
+    objetivo:"Diseñar el plan de una sesión de clase de 90 minutos con actividad práctica y cierre",
+    contexto:"Grupo de jóvenes aprendiendo IA aplicada; nivel principiante; aula con computadoras",
+    tono:"Didáctico y motivador", restricciones:"Incluir tiempos por bloque y una actividad sin internet por si falla la conexión", detalle:"estandar" },
+  { titulo:"Imagen para redes sociales", tipo:"imagen", destino:"Midjourney",
+    objetivo:"Imagen para anunciar un curso de IA para jóvenes en Instagram, formato vertical",
+    contexto:"Jóvenes mexicanos en un aula moderna trabajando en equipo con laptops",
+    tono:"Luminoso, optimista, colores vivos", restricciones:"Sin texto en la imagen; dejar espacio arriba para el título", detalle:"estandar" },
+  { titulo:"Video corto promocional", tipo:"video", destino:"Veo",
+    objetivo:"Video de unos segundos para promocionar un curso: un joven pasa de dudar frente a la computadora a celebrar un logro",
+    contexto:"Formato vertical para redes; ambiente de aula luminosa",
+    tono:"Energético e inspirador", restricciones:"Sin diálogos; que se entienda sin sonido", detalle:"estandar" },
+  { titulo:"Código: corregir un error", tipo:"codigo", destino:"Cursor",
+    objetivo:"Encontrar y corregir el error que hace que el formulario no guarde los datos",
+    contexto:"Proyecto web existente; no quiero reescribir el módulo completo",
+    tono:"Preciso y prudente", restricciones:"Cambios mínimos; explicar la causa antes de modificar; verificar que nada más se rompa", detalle:"estandar" }
+];
+
+/* Preguntas guiadas locales por intención. campo = dónde va la respuesta en el formulario. */
+var INTENCIONES = [
+  { label:"Vender", tipo:"texto", destino:"ChatGPT",
+    ejemplo:"Quiero un mensaje para vender mi curso a personas que preguntaron y no contestaron",
+    preguntas:[
+      { pregunta:"¿A quién le vas a escribir?", campo:"contexto",
+        opciones:["Clientes que ya preguntaron","Clientes nuevos que no me conocen","Alumnos o exalumnos","Negocios locales"] },
+      { pregunta:"¿Qué quieres que haga la persona?", campo:"objetivoExtra",
+        opciones:["Responder el mensaje","Agendar una llamada o cita","Comprar o inscribirse","Pedir más información"] },
+      { pregunta:"¿Cómo debe sonar?", campo:"tono",
+        opciones:["Cercano y profesional","Directo y breve","Entusiasta, sin presionar","Formal y sobrio"] }
+    ]},
+  { label:"Estudiar", tipo:"texto", destino:"ChatGPT",
+    ejemplo:"Quiero estudiar un tema difícil y que me lo expliquen fácil, con ejemplos",
+    preguntas:[
+      { pregunta:"¿Para qué lo necesitas?", campo:"contexto",
+        opciones:["Un examen cercano","Entenderlo para mi trabajo","Ayudar a mi hijo o alumno","Curiosidad personal"] },
+      { pregunta:"¿Cómo aprendes mejor?", campo:"restricciones",
+        opciones:["Con ejemplos de la vida real","Paso a paso, muy despacio","Con preguntas para practicar","Con un resumen y lo esencial"] },
+      { pregunta:"¿Qué tono te ayuda más?", campo:"tono",
+        opciones:["Paciente y claro","Directo, sin rodeos","Divertido y ligero","Como un tutor exigente"] }
+    ]},
+  { label:"Dar una clase", tipo:"texto", destino:"Claude",
+    ejemplo:"Quiero preparar una clase con una actividad práctica para mis alumnos",
+    preguntas:[
+      { pregunta:"¿Quiénes son tus alumnos?", campo:"contexto",
+        opciones:["Jóvenes principiantes","Adultos que trabajan","Niños de primaria","Grupo mixto, varios niveles"] },
+      { pregunta:"¿Qué debe lograr la clase?", campo:"objetivoExtra",
+        opciones:["Que practiquen haciendo algo","Que entiendan un concepto nuevo","Que presenten un proyecto","Que resuelvan dudas frecuentes"] },
+      { pregunta:"¿Cuánto dura la sesión?", campo:"restricciones",
+        opciones:["45 minutos","90 minutos","2 horas","Varias sesiones cortas"] }
+    ]},
+  { label:"Crear una imagen", tipo:"imagen", destino:"DALL·E / GPT Image",
+    ejemplo:"Quiero una imagen para anunciar mi curso en redes sociales",
+    preguntas:[
+      { pregunta:"¿Dónde vas a usar la imagen?", campo:"contexto",
+        opciones:["Instagram o Facebook, vertical","Portada o banner horizontal","Presentación o clase","WhatsApp, imagen cuadrada"] },
+      { pregunta:"¿Qué estilo te gusta?", campo:"tono",
+        opciones:["Fotografía realista y luminosa","Ilustración moderna y colorida","Minimalista y elegante","Divertido, estilo caricatura"] },
+      { pregunta:"¿Debe llevar texto la imagen?", campo:"restricciones",
+        opciones:["Sin texto; yo agrego el título después","Con un título corto y grande","Sin texto ni marcas visibles"] }
+    ]},
+  { label:"Hacer un video", tipo:"video", destino:"Veo",
+    ejemplo:"Quiero un video corto para promocionar mi negocio en redes",
+    preguntas:[
+      { pregunta:"¿Dónde se va a publicar?", campo:"contexto",
+        opciones:["Reels o TikTok, vertical","YouTube, horizontal","Presentación o clase","WhatsApp, video corto"] },
+      { pregunta:"¿Qué sensación debe dejar?", campo:"tono",
+        opciones:["Energía y logro","Calma y confianza","Curiosidad y sorpresa","Alegría y cercanía"] },
+      { pregunta:"¿Lleva voz o diálogos?", campo:"restricciones",
+        opciones:["Sin diálogos; se entiende sin sonido","Con una frase hablada breve","Solo música de fondo"] }
+    ]},
+  { label:"Programar", tipo:"codigo", destino:"Cursor",
+    ejemplo:"Quiero que me ayuden a corregir un error en mi página web",
+    preguntas:[
+      { pregunta:"¿Qué necesitas hacer?", campo:"objetivoExtra",
+        opciones:["Corregir un error","Agregar una función nueva","Entender código que ya existe","Mejorar velocidad o diseño"] },
+      { pregunta:"¿Cómo es tu proyecto?", campo:"contexto",
+        opciones:["Página web sencilla","Aplicación con usuarios y datos","Script o automatización","Estoy empezando desde cero"] },
+      { pregunta:"¿Cuánto puede cambiar el código?", campo:"restricciones",
+        opciones:["Cambios mínimos, sin reescribir","Se puede refactorizar lo necesario","Explicar antes de cambiar nada"] }
+    ]}
+];
+var PREGUNTAS_GENERALES = [
+  { pregunta:"¿Para quién es el resultado?", campo:"contexto",
+    opciones:["Para mí","Para clientes","Para alumnos","Para mi equipo de trabajo"] },
+  { pregunta:"¿Cómo debe sonar o verse?", campo:"tono",
+    opciones:["Cercano y profesional","Directo y breve","Formal y sobrio","Creativo y llamativo"] },
+  { pregunta:"¿Qué formato prefieres?", campo:"restricciones",
+    opciones:["Breve y al grano","Con pasos numerados","Con ejemplos","Varias opciones para elegir"] }
+];
+
+function tipoLabel(t){ for (var i=0;i<TIPOS.length;i++) if (TIPOS[i].id===t) return TIPOS[i].label; return t; }
+function detalleLabel(d){ for (var i=0;i<DETALLES.length;i++) if (DETALLES[i].id===d) return DETALLES[i].label; return d; }
+function destinosDe(t){ for (var i=0;i<TIPOS.length;i++) if (TIPOS[i].id===t) return TIPOS[i].destinos; return []; }
+function $(id){ return document.getElementById(id); }
+function esc(s){ return String(s==null?"":s).replace(/[&<>"']/g, function(c){
+  return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); }
+function show(el, texto){ if (texto!=null) el.textContent = texto; el.hidden = false; }
+function hide(el){ el.hidden = true; }
+
+/* ============ Historial local (solo este navegador) ============ */
+var LS_HISTORY = "cp_public_history";
+function lsGet(clave, defecto){
+  try { var v = localStorage.getItem(clave); return v==null ? defecto : JSON.parse(v); }
+  catch(e){ return defecto; }
+}
+function lsSet(clave, valor){
+  try { localStorage.setItem(clave, JSON.stringify(valor)); return true; } catch(e){ return false; }
+}
+/* Limpieza: versiones anteriores guardaban datos de acceso; esta ya no los usa ni los conserva. */
+try {
+  localStorage.removeItem("cp_public_provider");
+  localStorage.removeItem("cp_public_keys");
+  localStorage.removeItem("cp_public_models");
+} catch(e) {}
+
+/* ============ Estado ============ */
+var state = {
+  tab:"crear",
+  crear:{ tipo:"texto", destino:"ChatGPT", detalle:"estandar" },
+  mejorar:{ tipo:"texto", destino:"ChatGPT", detalle:"estandar" },
+  idea:{ intencion:"", preguntas:[], sugerencia:null, respuestas:{}, otras:{} },
+  resultado:null,
+  abiertoId:null,
+  history: lsGet(LS_HISTORY, [])
+};
+if (!Array.isArray(state.history)) state.history = [];
+
+/* ============ Selectores (tipo / destino / detalle) ============ */
+function renderTipo(containerId, actual, onChange){
+  var c = $(containerId); c.innerHTML = "";
+  TIPOS.forEach(function(t){
+    var b = document.createElement("button");
+    b.type = "button"; b.className = "tipo-btn"; b.setAttribute("role","radio");
+    b.setAttribute("aria-checked", actual===t.id ? "true" : "false");
+    b.setAttribute("aria-label", "Tipo " + t.label + ": " + t.desc);
+    b.innerHTML = '<span class="t">' + esc(t.label) + '</span><span class="d">' + esc(t.desc) + "</span>";
+    b.addEventListener("click", function(){ onChange(t.id); });
+    c.appendChild(b);
+  });
+}
+function renderDestino(containerId, tipo, actual, onChange){
+  var c = $(containerId); c.innerHTML = "";
+  destinosDe(tipo).forEach(function(d){
+    var b = document.createElement("button");
+    b.type = "button"; b.className = "chip"; b.setAttribute("role","radio");
+    b.setAttribute("aria-checked", actual===d ? "true" : "false");
+    b.setAttribute("aria-label", "Destino " + d);
+    b.textContent = d;
+    b.addEventListener("click", function(){ onChange(d); });
+    c.appendChild(b);
+  });
+}
+function renderDetalle(containerId, actual, onChange){
+  var c = $(containerId); c.innerHTML = "";
+  DETALLES.forEach(function(d){
+    var b = document.createElement("button");
+    b.type = "button"; b.className = "detalle-btn"; b.setAttribute("role","radio");
+    b.setAttribute("aria-checked", actual===d.id ? "true" : "false");
+    b.setAttribute("aria-label", "Detalle " + d.label + ": " + d.desc);
+    b.innerHTML = '<span class="t">' + esc(d.label) + '</span><span class="d">' + esc(d.desc) + "</span>";
+    b.addEventListener("click", function(){ onChange(d.id); });
+    c.appendChild(b);
+  });
+}
+function renderCrear(){
+  renderTipo("tipo-crear", state.crear.tipo, function(t){
+    state.crear.tipo = t;
+    if (destinosDe(t).indexOf(state.crear.destino) < 0) state.crear.destino = destinosDe(t)[0];
+    renderCrear();
+  });
+  renderDestino("destino-crear", state.crear.tipo, state.crear.destino, function(d){
+    state.crear.destino = d; renderCrear();
+  });
+  renderDetalle("detalle-crear", state.crear.detalle, function(d){
+    state.crear.detalle = d; renderCrear();
+  });
+  $("btn-generar").textContent = "Generar prompts para " + state.crear.destino;
+  $("btn-generar").setAttribute("aria-label", "Generar 2 variantes de prompt para " + state.crear.destino);
+}
+function renderMejorar(){
+  renderTipo("tipo-mejorar", state.mejorar.tipo, function(t){
+    state.mejorar.tipo = t;
+    if (destinosDe(t).indexOf(state.mejorar.destino) < 0) state.mejorar.destino = destinosDe(t)[0];
+    renderMejorar();
+  });
+  renderDestino("destino-mejorar", state.mejorar.tipo, state.mejorar.destino, function(d){
+    state.mejorar.destino = d; renderMejorar();
+  });
+  renderDetalle("detalle-mejorar", state.mejorar.detalle, function(d){
+    state.mejorar.detalle = d; renderMejorar();
+  });
+  $("btn-mejorar").textContent = "Mejorar mi prompt para " + state.mejorar.destino;
+  $("btn-mejorar").setAttribute("aria-label", "Mejorar mi prompt para " + state.mejorar.destino);
+}
+
+/* ============ Pestañas ============ */
+function setTab(tab){
+  state.tab = tab;
+  ["crear","mejorar","idea"].forEach(function(t){
+    $("tab-" + t).setAttribute("aria-selected", t===tab ? "true" : "false");
+    $("panel-" + t).hidden = t !== tab;
+  });
+}
+$("tab-crear").addEventListener("click", function(){ setTab("crear"); });
+$("tab-mejorar").addEventListener("click", function(){ setTab("mejorar"); });
+$("tab-idea").addEventListener("click", function(){ setTab("idea"); });
+
+/* ============ Ejemplos ============ */
+function aplicarEjemplo(e){
+  state.crear.tipo = e.tipo; state.crear.destino = e.destino; state.crear.detalle = e.detalle;
+  $("objetivo").value = e.objetivo; $("contexto").value = e.contexto;
+  $("tono").value = e.tono; $("restricciones").value = e.restricciones;
+  hide($("error-objetivo")); hide($("aviso-formulario"));
+  renderCrear();
+  $("form-crear").scrollIntoView({ behavior:"smooth", block:"start" });
+}
+(function renderEjemplos(){
+  var row = $("examples-row");
+  EJEMPLOS.forEach(function(e){
+    var b = document.createElement("button");
+    b.type = "button"; b.className = "example-btn";
+    b.textContent = e.titulo;
+    b.setAttribute("aria-label", "Usar ejemplo: " + e.titulo);
+    b.addEventListener("click", function(){ aplicarEjemplo(e); });
+    row.appendChild(b);
+  });
+})();
+</script>
+<script>
+"use strict";
+/* ============================================================
+   Plantillas inteligentes locales (reglas Prompt Architect).
+   Todo se arma en el navegador: sin red, sin cuentas.
+   ============================================================ */
+function limpio(s){ return String(s || "").replace(/\s+/g, " ").trim(); }
+function frase(s){
+  s = limpio(s);
+  if (!s) return "";
+  return s.charAt(0).toUpperCase() + s.slice(1) + (/[.!?…]$/.test(s) ? "" : ".");
+}
+function minusculaInicial(s){
+  s = limpio(s).replace(/[.!?…]+$/, "");
+  return s ? s.charAt(0).toLowerCase() + s.slice(1) : s;
+}
+function contiene(texto, palabras){
+  var t = " " + String(texto || "").toLowerCase() + " ";
+  return palabras.some(function(p){ return t.indexOf(p) >= 0; });
+}
+
+/* Variables [entre corchetes] según el tema, para reutilizar el prompt. */
+function variablesSugeridas(d){
+  var todo = (d.objetivo + " " + d.contexto).toLowerCase();
+  if (d.tipo === "codigo") return ["archivo o módulo principal", "mensaje de error o comportamiento actual"];
+  if (d.tipo === "imagen" || d.tipo === "video") return [];
+  if (contiene(todo, ["cliente","vender","venta","mensaje","whatsapp","curso que vendo","prospecto"]))
+    return ["nombre del cliente", "producto o servicio", "último contacto"];
+  if (contiene(todo, ["clase","alumno","curso","sesión","sesion","enseñar","ensenar","taller"]))
+    return ["tema de la sesión", "nivel del grupo"];
+  if (contiene(todo, ["estudiar","examen","aprender","tema"]))
+    return ["tema a estudiar", "fecha o nivel del examen"];
+  if (contiene(todo, ["correo","email","carta","mensaje"]))
+    return ["nombre del destinatario", "dato clave a comunicar"];
+  return ["datos de partida"];
+}
+function bloqueVariables(vars){
+  if (!vars.length) return "";
+  return "Datos que te daré (completa los corchetes al usarlo):\n" +
+    vars.map(function(v){ return "- [" + v + "]"; }).join("\n");
+}
+
+/* Nota honesta por destino: qué hace que funcione ahí y su límite. */
+function notaDestino(destino){
+  var d = destino.toLowerCase();
+  if (d.indexOf("claude") >= 0) return "En Claude, separar contexto, tarea y restricciones con etiquetas ayuda a que no mezcle instrucciones con datos. Si tu caso es muy simple, la variante breve basta.";
+  if (d.indexOf("gemini") >= 0) return "En Gemini funciona bien dar primero todo el contexto y dejar la instrucción principal al final, aprovechando su ventana de contexto amplia.";
+  if (d.indexOf("midjourney") >= 0) return "En Midjourney manda la descripción visual y los parámetros van al final; --ar fija la proporción (cámbiala si necesitas otra). Si un detalle no sale, describe más ese elemento en vez de agregar parámetros.";
+  if (d.indexOf("stable") >= 0) return "En Stable Diffusion / SDXL el prompt negativo separado es la forma de excluir defectos y elementos no deseados; ajusta esa lista según lo que salga mal.";
+  if (d.indexOf("flux") >= 0) return "En Flux no hay prompt negativo separado: todo lo que quieres evitar se reformula en positivo dentro de la descripción, como hacen estas variantes.";
+  if (d.indexOf("dall") >= 0 || d.indexOf("gpt image") >= 0) return "DALL·E / GPT Image entiende prosa clara en español y no usa prompt negativo ni parámetros: las exclusiones van reformuladas en positivo.";
+  if (d.indexOf("cursor") >= 0) return "En Cursor, anclar el prompt a archivos y patrones del proyecto (@archivo) evita cambios fuera de lugar; completa esos marcadores con tus archivos reales.";
+  if (d.indexOf("copilot") >= 0) return "En Copilot, una instrucción concreta sobre el archivo o función en curso, con criterio de aceptación verificable, da mejores resultados que una petición general.";
+  if (d.indexOf("sora") >= 0 || d.indexOf("runway") >= 0 || d.indexOf("veo") >= 0 || d.indexOf("kling") >= 0)
+    return "En " + destino + ", describir la escena por planos —estilo primero, cámara y acción paso a paso— da clips más coherentes que una sola frase general. Sin parámetros inventados: si la plataforma ofrece controles de duración o formato, úsalos en su interfaz.";
+  if (d.indexOf("deepseek") >= 0) return "En DeepSeek, pedir el razonamiento paso a paso antes de la respuesta final ayuda en tareas de análisis; en tareas simples puedes quitar ese paso.";
+  if (d.indexOf("muse") >= 0) return "En Muse funciona pedir que pregunte si falta información clave en vez de inventarla, como hace la variante consultiva.";
+  return "En " + destino + ", el contrato de salida explícito —formato, cantidad, longitud y tono— es lo que más mejora el resultado a la primera.";
+}
+
+/* ---------- TEXTO ---------- */
+function generarTexto(d){
+  var vars = variablesSugeridas(d);
+  var tono = d.tono || "claro y profesional";
+  var salida = contiene(d.objetivo, ["mensaje","whatsapp","correo","email"])
+    ? "Entrega 3 opciones numeradas, listas para copiar y enviar, cada una terminando con una pregunta fácil de responder."
+    : contiene(d.objetivo, ["clase","sesión","sesion","plan","taller"])
+    ? "Entrega el resultado en bloques con encabezado y tiempos orientativos, terminando con cómo comprobar que se logró el objetivo."
+    : "Entrega el resultado en secciones breves con encabezado, empezando por lo más importante, y cierra con el siguiente paso concreto.";
+  var avanzado = d.detalle === "avanzado";
+  var compacto = d.detalle === "compacto";
+  var destino = d.destino.toLowerCase();
+
+  var v1, v2;
+  if (destino.indexOf("claude") >= 0 && !compacto) {
+    v1 = [
+      "<contexto>",
+      frase(d.contexto || "Trabajo en este tema y necesito un resultado aplicable, no teoría general"),
+      "</contexto>",
+      "",
+      "<tarea>",
+      frase(d.objetivo),
+      vars.length ? "\n" + bloqueVariables(vars) : "",
+      "</tarea>",
+      "",
+      "<restricciones>",
+      "- Tono: " + tono + ".",
+      d.restricciones ? "- " + frase(d.restricciones) : "- Sin relleno: cada línea debe aportar algo usable.",
+      avanzado ? "- Si falta un dato clave, pregúntalo antes de responder en vez de inventarlo.\n- Incluye un ejemplo breve de cómo se vería un buen resultado." : "",
+      "</restricciones>",
+      "",
+      "<formato_salida>",
+      salida,
+      "</formato_salida>"
+    ].filter(Boolean).join("\n");
+  } else if (destino.indexOf("gemini") >= 0 && !compacto) {
+    v1 = [
+      "Contexto completo:",
+      frase(d.contexto || "Este es el contexto de mi caso; tenlo presente en toda tu respuesta"),
+      vars.length ? bloqueVariables(vars) : "",
+      "Tono buscado: " + tono + ".",
+      d.restricciones ? "Restricciones: " + frase(d.restricciones) : "",
+      avanzado ? "Criterio de calidad: el resultado debe poder usarse tal cual, sin reescribirlo; si algo queda ambiguo, señálalo al final en una línea." : "",
+      "",
+      "Con todo ese contexto, tu tarea es: " + minusculaInicial(d.objetivo) + ".",
+      salida
+    ].filter(Boolean).join("\n");
+  } else if (compacto) {
+    v1 = [
+      "Actúa como un especialista práctico y cercano.",
+      "Tarea: " + frase(d.objetivo),
+      d.contexto ? "Contexto: " + frase(d.contexto) : "",
+      "Tono: " + tono + "." + (d.restricciones ? " Restricciones: " + frase(d.restricciones) : ""),
+      salida
+    ].filter(Boolean).join("\n");
+  } else {
+    v1 = [
+      "Actúa como un especialista práctico que conoce bien este tema.",
+      "",
+      "Contexto: " + frase(d.contexto || "Necesito un resultado aplicable a mi caso, no una explicación general"),
+      "",
+      "Tarea: " + frase(d.objetivo),
+      vars.length ? "\n" + bloqueVariables(vars) : "",
+      "",
+      "Reglas:",
+      "- Tono: " + tono + ".",
+      d.restricciones ? "- " + frase(d.restricciones) : "- Ve al grano: nada de introducciones largas.",
+      avanzado ? "- Si falta información clave, pregúntala en vez de inventarla.\n- Evita frases genéricas que servirían para cualquier caso." : "",
+      "",
+      "Formato de salida: " + salida
+    ].filter(Boolean).join("\n");
+  }
+
+  if (compacto) {
+    v2 = [
+      "Antes de responder, pregúntame lo que necesites saber para " + minusculaInicial(d.objetivo) + ".",
+      "Hazme máximo 3 preguntas, una por una. Con mis respuestas, entrega el resultado en tono " + tono + ".",
+      d.restricciones ? "Ten en cuenta: " + frase(d.restricciones) : ""
+    ].filter(Boolean).join("\n");
+  } else {
+    v2 = [
+      "Eres mi copiloto en esto. Antes de entregar el resultado, ayúdame a pensar.",
+      "",
+      "Mi objetivo: " + frase(d.objetivo),
+      d.contexto ? "Mi contexto: " + frase(d.contexto) : "",
+      vars.length ? bloqueVariables(vars) : "",
+      "",
+      "Paso 1. Pregúntame, una por una, lo que falte saber (máximo 3 preguntas). Si ya tienes lo suficiente, dilo y sigue.",
+      "Paso 2. Con mis respuestas, dime en 3 líneas: qué es lo más importante aquí, qué ángulo conviene usar y qué debo evitar.",
+      "Paso 3. Recién entonces entrega el resultado final, en tono " + tono + ".",
+      d.restricciones ? "Restricciones que debes respetar: " + frase(d.restricciones) : "",
+      destino.indexOf("deepseek") >= 0 ? "Muestra tu razonamiento paso a paso antes de la respuesta final." : "",
+      avanzado ? "Al final, agrega una línea de autocrítica: qué podría salir mal con este resultado y cómo lo ajusto." : "",
+      "",
+      "Formato de salida: " + salida
+    ].filter(Boolean).join("\n");
+  }
+
+  return [
+    { enfoque:"Directa, lista para usar", tecnica:"Contrato de salida explícito",
+      utilPara:"Cuando ya sabes lo que quieres y necesitas resultado rápido", prompt:v1 },
+    { enfoque:"Consultiva, paso a paso", tecnica:"Diagnóstico antes de entregar",
+      utilPara:"Casos delicados o de mayor valor, donde importa pensar antes de redactar", prompt:v2 }
+  ];
+}
+
+/* ---------- IMAGEN ---------- */
+function proporcionDe(d){
+  var todo = (d.objetivo + " " + d.contexto + " " + d.restricciones).toLowerCase();
+  if (contiene(todo, ["historia","reel","tiktok","9:16"])) return "9:16";
+  if (contiene(todo, ["vertical","instagram","retrato","4:5"])) return "4:5";
+  if (contiene(todo, ["cuadrada","cuadrado","1:1"])) return "1:1";
+  if (contiene(todo, ["horizontal","banner","portada","youtube","16:9","panorám","panoram"])) return "16:9";
+  return "4:5";
+}
+function exclusionPositiva(d){
+  var r = (d.restricciones || "").toLowerCase();
+  var partes = [];
+  if (contiene(r, ["sin texto","sin letras","sin título","sin titulo"]))
+    partes.push("la parte superior queda como espacio limpio y despejado, listo para agregar un título después");
+  if (contiene(r, ["sin personas","sin gente"]))
+    partes.push("la escena se muestra vacía y ordenada, con el foco en el espacio y los objetos");
+  if (contiene(r, ["sin marcas","sin logos","sin logo"]))
+    partes.push("superficies lisas y neutras, con diseño genérico sin marcas");
+  if (!partes.length && d.restricciones)
+    partes.push("se respeta esto: " + minusculaInicial(d.restricciones));
+  return partes.length ? frase(partes.join("; ")) : "";
+}
+function generarImagen(d){
+  var estilo = d.tono || "luminoso y optimista, colores vivos";
+  var sujeto = minusculaInicial(d.objetivo);
+  var escenario = d.contexto ? minusculaInicial(d.contexto) : "un entorno cuidado y coherente con el tema";
+  var positivo = exclusionPositiva(d);
+  var destino = d.destino.toLowerCase();
+  var compacto = d.detalle === "compacto";
+  var avanzado = d.detalle === "avanzado";
+
+  var v1 = compacto
+    ? frase("Imagen de " + sujeto) + " Escenario: " + frase(escenario) +
+      " Estilo " + estilo + ", luz natural suave, composición clara con el sujeto como foco principal." +
+      (positivo ? " " + positivo : "")
+    : [
+        "Fotografía editorial de alta calidad: " + sujeto + ".",
+        "Escenario: " + escenario + ".",
+        "Composición: plano medio amplio, sujeto principal en el centro con espacio de respiro alrededor, fondo ligeramente desenfocado para dar profundidad.",
+        "Iluminación: luz natural suave entrando de lado, sombras delicadas, sensación de mañana despejada.",
+        "Atmósfera y paleta: " + estilo + "; colores limpios y contraste equilibrado.",
+        positivo,
+        avanzado ? "Detalle fino: texturas reales en piel, ropa y materiales; expresiones naturales, nada de poses rígidas; nitidez alta en el sujeto principal." : ""
+      ].filter(Boolean).join(" ");
+
+  var v2 = compacto
+    ? frase("Ilustración moderna de " + sujeto) + " Ambiente: " + frase(escenario) +
+      " Paleta " + estilo + ", formas simples, mucho aire en la composición." +
+      (positivo ? " " + positivo : "")
+    : [
+        "Ilustración editorial moderna que representa: " + sujeto + ".",
+        "Ambiente: " + escenario + ", simplificado a formas claras y reconocibles.",
+        "Composición: vista ligeramente cenital, elementos ordenados en diagonal para guiar la mirada, generoso espacio negativo.",
+        "Luz y color: iluminación plana y alegre, paleta " + estilo + ", acentos de color en el elemento principal.",
+        positivo,
+        avanzado ? "Acabado: bordes limpios, textura sutil de papel, estilo consistente en todos los elementos, pensado para verse bien en pantalla pequeña." : ""
+      ].filter(Boolean).join(" ");
+
+  if (destino.indexOf("midjourney") >= 0) {
+    var sinTexto = contiene((d.restricciones || "").toLowerCase(), ["sin texto","sin letras"]);
+    var params = " --ar " + proporcionDe(d) + (sinTexto ? " --no text, letters, watermark" : "");
+    v1 += params; v2 += params;
+  } else if (destino.indexOf("stable") >= 0) {
+    var negativo = "\n\nNegative prompt: blurry, deformed hands, extra fingers, distorted faces, watermark, low quality" +
+      (contiene((d.restricciones || "").toLowerCase(), ["sin texto","sin letras"]) ? ", text, letters, typography" : "");
+    v1 += negativo; v2 += negativo;
+  }
+  /* Flux y DALL·E / GPT Image: sin negative ni parámetros; la exclusión ya va en positivo. */
+
+  return [
+    { enfoque:"Fotográfica, descriptiva", tecnica:"Prosa visual: sujeto, composición, luz y atmósfera",
+      utilPara:"Anuncios y redes donde se busca realismo y credibilidad", prompt:v1 },
+    { enfoque:"Ilustrada, editorial", tecnica:"Prosa visual con espacio negativo",
+      utilPara:"Portadas y piezas donde luego irá texto o un título", prompt:v2 }
+  ];
+}
+
+/* ---------- VIDEO ---------- */
+function generarVideo(d){
+  var estilo = d.tono || "energético e inspirador";
+  var accion = minusculaInicial(d.objetivo);
+  var escenario = d.contexto ? minusculaInicial(d.contexto) : "un espacio luminoso y ordenado";
+  var vertical = contiene((d.objetivo + " " + d.contexto).toLowerCase(), ["vertical","reel","tiktok","historia"]);
+  var formato = vertical ? "Formato vertical 9:16, pensado para verse en el celular." : "Formato horizontal 16:9.";
+  var sinDialogo = contiene((d.restricciones || "").toLowerCase(), ["sin diálogo","sin dialogo","sin sonido","sin voz"]);
+  var compacto = d.detalle === "compacto";
+  var avanzado = d.detalle === "avanzado";
+  var cierre = sinDialogo
+    ? "Sin diálogos: la historia se entiende solo con la imagen y la expresión."
+    : (d.restricciones ? frase(d.restricciones) : "Cierre limpio, con un instante de pausa antes de terminar.");
+
+  var v1 = compacto
+    ? [
+        "Estilo: " + estilo + ", luz natural, colores vivos. " + formato,
+        "Escena: " + frase(escenario),
+        "Acción: " + frase(accion),
+        "Cámara: plano medio que se acerca despacio al momento clave.",
+        cierre
+      ].join("\n")
+    : [
+        "Estilo visual: " + estilo + "; luz natural suave, colores vivos y limpios. " + formato,
+        "Escenario: " + frase(escenario),
+        "",
+        "Plano 1 — Apertura: plano general del escenario; la cámara avanza despacio y presenta al personaje en su punto de partida, con la duda o el problema visible en su expresión.",
+        "Plano 2 — Desarrollo: plano medio; ocurre la acción central: " + accion + ". Movimiento de cámara suave siguiendo la acción, sin cortes bruscos.",
+        "Plano 3 — Cierre: primer plano breve del logro o la reacción final; la cámara se detiene y deja un instante de pausa con la emoción clara.",
+        "",
+        cierre,
+        avanzado ? "Continuidad: mismo personaje, ropa y escenario en los tres planos; la luz no cambia de dirección; cada plano dura lo justo para entenderse sin prisa." : ""
+      ].filter(Boolean).join("\n");
+
+  var v2 = compacto
+    ? [
+        "Un solo plano continuo, estilo " + estilo + ". " + formato,
+        frase(escenario),
+        "La cámara sigue la acción sin cortar: " + frase(accion),
+        cierre
+      ].join("\n")
+    : [
+        "Estilo visual: " + estilo + "; sensación de documental breve y cercano. " + formato,
+        "Escenario: " + frase(escenario),
+        "",
+        "Plano único continuo: la cámara empieza en plano general, se acerca en un movimiento fluido mientras sucede la acción —" + accion + "— y termina en plano medio con la reacción final. Sin cortes: todo ocurre en una sola toma que se siente real.",
+        "Ritmo: empieza pausado, acelera ligeramente en el momento clave y respira al final.",
+        "",
+        cierre,
+        avanzado ? "Si la plataforma permite fijar duración o formato en su interfaz, ajústalos ahí; en el texto manda la descripción de la acción." : ""
+      ].filter(Boolean).join("\n");
+
+  return [
+    { enfoque:"Storyboard por planos", tecnica:"Estilo primero, cámara y acción paso a paso",
+      utilPara:"Cuando quieres controlar el inicio, el momento clave y el cierre", prompt:v1 },
+    { enfoque:"Plano continuo", tecnica:"Una sola toma fluida, sin cortes",
+      utilPara:"Sensación natural y cercana, ideal para redes", prompt:v2 }
+  ];
+}
+
+/* ---------- CÓDIGO ---------- */
+function generarCodigo(d){
+  var tono = d.tono || "preciso y prudente";
+  var compacto = d.detalle === "compacto";
+  var avanzado = d.detalle === "avanzado";
+  var ancla = d.destino.toLowerCase().indexOf("cursor") >= 0
+    ? "Trabaja sobre @[archivo o módulo principal] y respeta los patrones que ya usa el proyecto (nombres, estructura y manejo de errores existentes)."
+    : "Trabaja sobre el archivo y la función que tengo abiertos, siguiendo el estilo y los patrones que ya usa ese código.";
+  var restriccion = d.restricciones ? frase(d.restricciones) : "Cambios mínimos: no reescribas lo que ya funciona.";
+
+  var v1 = compacto
+    ? [
+        ancla,
+        "Tarea: " + frase(d.objetivo),
+        d.contexto ? "Contexto: " + frase(d.contexto) : "",
+        "Datos: [mensaje de error o comportamiento actual].",
+        restriccion + " Al terminar, dime cómo verificar que quedó bien."
+      ].filter(Boolean).join("\n")
+    : [
+        ancla,
+        "",
+        "Contexto del proyecto: " + frase(d.contexto || "Es un proyecto existente en producción; la prioridad es no romper lo que funciona"),
+        "",
+        "Tarea: " + frase(d.objetivo),
+        "Datos de partida: [mensaje de error o comportamiento actual] y [qué debería pasar en su lugar].",
+        "",
+        "Alcance:",
+        "- Toca solo lo necesario para esta tarea; no refactorices módulos ajenos.",
+        "- " + restriccion,
+        "- Maneja el caso de error de forma explícita, sin ocultar fallos en silencio.",
+        avanzado ? "- Considera casos borde: datos vacíos, valores límite y errores de red o de permisos, según aplique." : "",
+        "",
+        "Verificación: antes de terminar, dime qué pruebas existentes correr (o qué pasos manuales seguir) para comprobar que el cambio funciona y que nada más se rompió. Tono de tus explicaciones: " + tono + "."
+      ].filter(Boolean).join("\n");
+
+  var v2 = compacto
+    ? [
+        "Primero diagnostica, no cambies código todavía.",
+        "Problema: " + frase(d.objetivo),
+        "Síntoma: [mensaje de error o comportamiento actual].",
+        "Dime la causa más probable y el cambio mínimo para corregirla; espero tu diagnóstico antes de aplicar nada."
+      ].join("\n")
+    : [
+        "Primero diagnostica; no modifiques código hasta que yo apruebe el plan.",
+        "",
+        "Problema a resolver: " + frase(d.objetivo),
+        "Contexto: " + frase(d.contexto || "Proyecto existente; quiero entender la causa antes de tocar nada"),
+        "Síntoma observable: [mensaje de error o comportamiento actual].",
+        "",
+        "Paso 1. Revisa el código relacionado y dime la causa raíz más probable, citando archivo y función.",
+        "Paso 2. Propón el cambio mínimo que lo corrige, qué archivos tocaría y qué riesgos tiene.",
+        "Paso 3. Solo cuando yo lo apruebe, aplica el cambio y dime cómo verificarlo con pruebas o pasos concretos.",
+        "",
+        restriccion + " Explicaciones en tono " + tono + ", sin rodeos.",
+        avanzado ? "Si hay más de una causa posible, ordénalas por probabilidad y dime qué dato confirmaría cada una." : ""
+      ].filter(Boolean).join("\n");
+
+  return [
+    { enfoque:"Cambio directo y acotado", tecnica:"Anclaje al proyecto, alcance y verificación",
+      utilPara:"Cuando ya sabes qué hay que tocar y quieres avanzar", prompt:v1 },
+    { enfoque:"Diagnóstico antes de tocar", tecnica:"Causa raíz y plan aprobado por ti",
+      utilPara:"Errores confusos o código que no quieres arriesgar", prompt:v2 }
+  ];
+}
+
+function generarVariantes(d){
+  if (d.tipo === "imagen") return generarImagen(d);
+  if (d.tipo === "video") return generarVideo(d);
+  if (d.tipo === "codigo") return generarCodigo(d);
+  return generarTexto(d);
+}
+
+/* ============================================================
+   Mejorar un prompt: análisis local con heurísticas visibles.
+   ============================================================ */
+function analizarPrompt(original, tipo, destino){
+  var t = original.toLowerCase();
+  var checks = [];
+  function check(nombre, ok, detalle){ checks.push({ nombre:nombre, ok:!!ok, detalle:detalle }); }
+
+  var palabras = limpio(original).split(" ").filter(Boolean).length;
+  check("Objetivo claro",
+    palabras >= 8 && contiene(t, ["quiero","necesito","crea","haz","escribe","genera","diseña","disena","explica","resume","corrige","imagen","video","mensaje","plan","ayuda","actúa","actua","redacta","analiza","lista"]),
+    palabras >= 8 ? "Se entiende qué pides" : "Es muy corto: falta decir qué resultado esperas");
+  check("Contexto",
+    contiene(t, ["para ","contexto","cliente","alumno","audiencia","proyecto","archivo","negocio","curso","empresa","público","publico","usuario","escenario","ambiente"]),
+    "Para quién es o dónde se usará");
+  check("Restricciones",
+    contiene(t, ["sin ","no ","máximo","maximo","mínimo","minimo","evita","solo ","únicamente","unicamente","límite","limite","nada de","prohibido"]),
+    "Qué evitar o límites a respetar");
+  check("Formato de salida",
+    contiene(t, ["formato","lista","tabla","pasos","palabras","estructura","secciones","encabezado","json","markdown","entrega","responde con","opciones","numerad","plano","vertical","horizontal","proporción","proporcion"]),
+    "Cómo debe entregar el resultado");
+  check("Tono o estilo",
+    contiene(t, ["tono","estilo","cercano","formal","profesional","divertido","luminoso","energético","energetico","sobrio","amable","didáctico","didactico"]),
+    "Cómo debe sonar o verse");
+  check("Variables reutilizables",
+    /\[[^\]]+\]/.test(original),
+    "Marcadores [entre corchetes] para reutilizarlo");
+
+  var d = destino.toLowerCase();
+  if (tipo === "texto" && d.indexOf("claude") >= 0)
+    check("Estructura para Claude", contiene(t, ["<contexto","<tarea","<restricciones"]), "Etiquetas XML si el prompt es complejo");
+  if (tipo === "texto" && d.indexOf("gemini") >= 0)
+    check("Orden para Gemini", t.indexOf("contexto") >= 0 && t.indexOf("contexto") < t.length / 2, "Contexto primero, instrucción al final");
+  if (tipo === "imagen" && d.indexOf("midjourney") >= 0)
+    check("Parámetros de Midjourney", contiene(t, ["--ar"]), "Proporción --ar al final");
+  if (tipo === "imagen" && d.indexOf("stable") >= 0)
+    check("Prompt negativo", contiene(t, ["negative prompt","prompt negativo"]), "Exclusiones en bloque separado");
+  if (tipo === "video")
+    check("Planos y cámara", contiene(t, ["plano","cámara","camara","encuadre"]), "Storyboard con movimiento de cámara");
+  if (tipo === "codigo")
+    check("Verificación", contiene(t, ["prueba","verific","test","comprob"]), "Cómo comprobar que quedó bien");
+
+  return checks;
+}
+
+function generarMejora(d){
+  /* d: tipo, destino, detalle, original, queMejorar */
+  var checks = analizarPrompt(d.original, d.tipo, d.destino);
+  var faltan = checks.filter(function(c){ return !c.ok; });
+  var correcciones = faltan.length
+    ? faltan.map(function(c){ return "Se agregó: " + c.nombre.toLowerCase() + " (" + minusculaInicial(c.detalle) + ")."; })
+    : ["Tu prompt ya cubría lo esencial; solo se ordenó la estructura para " + d.destino + "."];
+  if (d.queMejorar) correcciones.push("Se incorporó tu pedido: " + minusculaInicial(d.queMejorar) + ".");
+
+  /* Reutiliza el generador de Crear con el original como objetivo, para que
+     las variantes hereden el formato correcto del destino. */
+  var base = {
+    tipo:d.tipo, destino:d.destino, detalle:d.detalle,
+    objetivo:d.original,
+    contexto:"", tono:"", restricciones:d.queMejorar || ""
+  };
+  var generadas = generarVariantes(base);
+
+  var fiel = generadas[0];
+  var distinta = generadas[1];
+  fiel = { enfoque:"Fiel a tu original, reestructurada", tecnica:fiel.tecnica,
+           utilPara:"Conserva tu intención y tus datos, con la estructura que " + d.destino + " entiende mejor",
+           prompt:fiel.prompt };
+  distinta = { enfoque:"Enfoque distinto: " + distinta.enfoque.toLowerCase(), tecnica:distinta.tecnica,
+               utilPara:distinta.utilPara, prompt:distinta.prompt };
+
+  return { variantes:[fiel, distinta], correcciones:correcciones, analisis:checks };
+}
+
+/* ============================================================
+   Ajustes locales por variante.
+   ============================================================ */
+function tonoContrario(tonoActual){
+  var t = String(tonoActual || "").toLowerCase();
+  if (contiene(t, ["formal","sobrio","profesional","serio"])) return "cercano, cálido y conversacional, como hablar con un amigo";
+  if (contiene(t, ["cercano","amable","divertido","ligero","cálido","calido"])) return "formal, sobrio y profesional";
+  if (contiene(t, ["luminoso","optimista","colorido","energético","energetico"])) return "sereno, minimalista y elegante, con paleta contenida";
+  return "directo y enérgico, con frases cortas y mucha claridad";
+}
+function condensar(p, v){
+  var destino = p.destino.toLowerCase();
+  var nucleo = p.modo === "mejorar" ? limpio(p.promptOriginal) : limpio(p.objetivo);
+  var lineas = [];
+  if (p.tipo === "imagen") {
+    lineas.push(frase(nucleo));
+    if (p.contexto) lineas.push("Escenario: " + frase(p.contexto));
+    lineas.push("Estilo: " + (p.tono || "luminoso y claro") + ", composición limpia, luz suave.");
+    if (p.restricciones) lineas.push(frase(exclusionPositiva(p) || p.restricciones));
+    var texto = lineas.join(" ");
+    if (destino.indexOf("midjourney") >= 0) texto += " --ar " + proporcionDe(p);
+    if (destino.indexOf("stable") >= 0) texto += "\n\nNegative prompt: blurry, deformed, watermark, low quality";
+    return texto;
+  }
+  if (p.tipo === "video") {
+    lineas.push("Estilo: " + (p.tono || "energético e inspirador") + ".");
+    if (p.contexto) lineas.push("Escenario: " + frase(p.contexto));
+    lineas.push("Acción: " + frase(nucleo));
+    lineas.push("Cámara: plano medio que se acerca al momento clave y cierra con una pausa breve.");
+    if (p.restricciones) lineas.push(frase(p.restricciones));
+    return lineas.join("\n");
+  }
+  if (p.tipo === "codigo") {
+    lineas.push("Tarea: " + frase(nucleo));
+    if (p.contexto) lineas.push("Contexto: " + frase(p.contexto));
+    lineas.push("Datos: [mensaje de error o comportamiento actual].");
+    lineas.push((p.restricciones ? frase(p.restricciones) + " " : "Cambios mínimos. ") +
+      "Al terminar, dime cómo verificar que quedó bien.");
+    return lineas.join("\n");
+  }
+  lineas.push(frase(nucleo));
+  if (p.contexto) lineas.push("Contexto: " + frase(p.contexto));
+  var vars = variablesSugeridas(p);
+  if (vars.length && p.modo !== "mejorar") lineas.push(bloqueVariables(vars));
+  lineas.push("Tono: " + (p.tono || "claro y profesional") + "." +
+    (p.restricciones ? " Restricciones: " + frase(p.restricciones) : ""));
+  lineas.push("Entrega el resultado listo para usar, sin rodeos.");
+  return lineas.join("\n");
+}
+function bloqueTecnico(p){
+  if (p.tipo === "imagen")
+    return "Especificaciones técnicas: encuadre definido (distancia y ángulo de cámara), profundidad de campo controlada, balance de color consistente, detalle alto en el sujeto principal y fondo sin elementos que compitan. Si algo sale mal, corrige un solo elemento por iteración.";
+  if (p.tipo === "video")
+    return "Especificaciones técnicas: continuidad de personaje, ropa y luz entre planos; movimientos de cámara suaves y con dirección clara; cada acción en pasos pequeños y secuenciales; cierre con pausa para que la emoción se lea.";
+  if (p.tipo === "codigo")
+    return "Especificaciones técnicas: nombra archivos y funciones afectados, manejo explícito de errores, casos borde considerados (vacíos, límites, fallos externos) y criterio de aceptación verificable con pruebas existentes o pasos manuales concretos.";
+  return "Especificaciones técnicas: estructura con encabezados, criterios de calidad verificables, casos borde considerados, qué evitar explícitamente y una autocomprobación final de que se cumplió cada restricción antes de entregar.";
+}
+function bloqueCreativo(p){
+  if (p.tipo === "imagen")
+    return "Dirección creativa: busca un ángulo inesperado y una metáfora visual memorable en vez de la escena obvia; un solo acento de color que guíe la mirada y un detalle sorpresa que se descubra al segundo vistazo.";
+  if (p.tipo === "video")
+    return "Dirección creativa: abre con un gancho visual en el primer instante, usa un objeto o gesto como hilo conductor entre planos y cierra con una imagen que se quede en la memoria.";
+  if (p.tipo === "codigo")
+    return "Dirección creativa: además de la solución directa, propón una alternativa más elegante si existe, explicando en dos líneas cuándo convendría cada una.";
+  return "Dirección creativa: busca un ángulo original y memorable en vez de la respuesta obvia; incluye una metáfora o ejemplo inesperado que lo haga quedarse en la memoria, y ofrece 2 o 3 variantes de enfoque para elegir.";
+}
+function aplicarAjuste(p, v, ajuste, instruccionLibre){
+  var base = v.enfoque.split(" · ")[0];
+  var nuevo = { enfoque:v.enfoque, tecnica:v.tecnica, utilPara:v.utilPara, prompt:v.prompt };
+  if (ajuste === "mas_corto") {
+    nuevo.prompt = condensar(p, v);
+    nuevo.enfoque = base + " · versión corta";
+    nuevo.tecnica = "Condensado a lo esencial";
+    nuevo.utilPara = "Para pegar rápido o iterar sin ruido";
+  } else if (ajuste === "mas_tecnico") {
+    var bloque = bloqueTecnico(p);
+    nuevo.prompt = v.prompt.indexOf("Especificaciones técnicas:") >= 0
+      ? v.prompt + "\n\nPrecisión adicional: define también qué cuenta como terminado y cómo se comprueba, punto por punto."
+      : v.prompt + "\n\n" + bloque;
+    nuevo.enfoque = base + " · más técnica";
+    nuevo.tecnica = v.tecnica.split(" + ")[0] + " + especificaciones";
+  } else if (ajuste === "mas_creativo") {
+    nuevo.prompt = v.prompt.indexOf("Dirección creativa:") >= 0
+      ? v.prompt + "\n\nUn giro más: rompe una convención del formato de forma deliberada y explica en una línea por qué funciona."
+      : v.prompt + "\n\n" + bloqueCreativo(p);
+    nuevo.enfoque = base + " · más creativa";
+    nuevo.tecnica = v.tecnica.split(" + ")[0] + " + dirección creativa";
+  } else if (ajuste === "otro_tono") {
+    var nuevoTono = tonoContrario(p.tono);
+    if (/Tono:/.test(v.prompt)) {
+      nuevo.prompt = v.prompt.replace(/Tono:[^\n.]*/g, "Tono: " + nuevoTono);
+    } else if (/tono [^.\n]*/i.test(v.prompt)) {
+      nuevo.prompt = v.prompt.replace(/tono [^.\n]*/i, "tono " + nuevoTono);
+    } else {
+      nuevo.prompt = v.prompt + "\n\nTono / estilo: " + nuevoTono + ". Aplica este tono en todo el resultado.";
+    }
+    nuevo.enfoque = base + " · otro tono";
+    nuevo.utilPara = "Misma intención, con tono " + nuevoTono.split(",")[0];
+  } else { /* ajuste libre */
+    nuevo.prompt = v.prompt + "\n\nAjuste solicitado (restricción explícita): " +
+      frase(instruccionLibre) + " Aplícalo en todo el resultado sin perder la intención ni las demás restricciones.";
+    nuevo.enfoque = base + " · con tu ajuste";
+  }
+  return nuevo;
+}
+</script>
+<script>
+"use strict";
+/* ============ Variables [entre corchetes] ============ */
+function variablesDe(texto){
+  var vistas = {}, salida = [], m;
+  var re = /\[([^\[\]\n]{1,80})\]/g;
+  while ((m = re.exec(texto)) !== null) {
+    var nombre = m[1].trim();
+    if (nombre && !vistas[nombre]) { vistas[nombre] = true; salida.push(nombre); }
+  }
+  return salida;
+}
+function sustituir(texto, valores){
+  var salida = texto;
+  variablesDe(texto).forEach(function(nombre){
+    var valor = (valores[nombre] || "").trim();
+    if (valor) salida = salida.split("[" + nombre + "]").join(valor);
+  });
+  return salida;
+}
+
+/* ============ Historial y resultado ============ */
+function guardarEnHistorial(p){
+  state.history = state.history.filter(function(x){ return x.id !== p.id; });
+  state.history.unshift(p);
+  state.history = state.history.slice(0, 50);
+  lsSet(LS_HISTORY, state.history);
+  renderHistory();
+}
+function actualizarEnHistorial(p){
+  state.history = state.history.map(function(x){ return x.id === p.id ? p : x; });
+  lsSet(LS_HISTORY, state.history);
+  renderHistory();
+}
+function mostrarResultado(p){
+  state.resultado = p;
+  var wrap = $("result-wrap");
+  wrap.innerHTML = "";
+  wrap.appendChild(renderResultado(p, function(actualizado){
+    state.resultado = actualizado;
+    actualizarEnHistorial(actualizado);
+    mostrarResultado(actualizado);
+  }));
+  wrap.hidden = false;
+  window.setTimeout(function(){ wrap.scrollIntoView({ behavior:"smooth", block:"start" }); }, 80);
+}
+function descargarTxt(p, textos){
+  var lineas = [
+    p.modo === "mejorar" ? "Prompt mejorado para: " + p.destino : "IA de destino: " + p.destino,
+    "Tipo: " + tipoLabel(p.tipo) + " · Detalle: " + detalleLabel(p.detalle),
+    p.modo === "mejorar" ? "Prompt original: " + p.promptOriginal : "Objetivo: " + p.objetivo
+  ];
+  if (p.correcciones && p.correcciones.length) lineas.push("", "Qué se corrigió:", p.correcciones.join("\n"));
+  lineas.push("");
+  p.variantes.forEach(function(v, i){
+    lineas.push("Variante " + (i + 1) + " — " + v.enfoque + " · Técnica: " + v.tecnica + " · Útil para: " + v.utilPara);
+    lineas.push(textos[i] || v.prompt, "");
+  });
+  if (p.nota) lineas.push("Nota: " + p.nota);
+  var blob = new Blob([lineas.join("\n")], { type:"text/plain;charset=utf-8" });
+  var url = URL.createObjectURL(blob);
+  var a = document.createElement("a");
+  a.href = url;
+  a.download = "prompt-" + p.destino.toLowerCase().replace(/[^a-z0-9]+/g, "-") + "-" + p.id + ".txt";
+  document.body.appendChild(a); a.click(); a.remove();
+  window.setTimeout(function(){ URL.revokeObjectURL(url); }, 1000);
+}
+async function copiarTexto(texto, btn){
+  try { await navigator.clipboard.writeText(texto); }
+  catch(e){
+    var ta = document.createElement("textarea");
+    ta.value = texto; document.body.appendChild(ta); ta.select();
+    try { document.execCommand("copy"); } catch(e2) {}
+    ta.remove();
+  }
+  var antes = btn.textContent;
+  btn.textContent = "✓ Copiado"; btn.classList.add("done");
+  window.setTimeout(function(){ btn.textContent = antes; btn.classList.remove("done"); }, 2000);
+}
+
+function renderResultado(p, onUpdate){
+  var valores = {};
+  function valoresDe(i){
+    var salida = {}, prefijo = i + ":";
+    Object.keys(valores).forEach(function(k){
+      if (k.indexOf(prefijo) === 0) salida[k.slice(prefijo.length)] = valores[k];
+    });
+    return salida;
+  }
+  var section = document.createElement("section");
+  section.className = "result";
+  section.setAttribute("aria-label", "Resultado");
+
+  var head = document.createElement("div"); head.className = "result-head";
+  head.innerHTML = '<p class="meta"><strong>' +
+    esc(p.modo === "mejorar" ? "Tu prompt, mejorado para " + p.destino : "Para " + p.destino) +
+    "</strong> · " + esc(tipoLabel(p.tipo)) + " · " + esc(detalleLabel(p.detalle)) + "</p>";
+  var dl = document.createElement("button");
+  dl.type = "button"; dl.className = "btn"; dl.textContent = "Descargar .txt";
+  dl.setAttribute("aria-label", "Descargar las dos variantes en archivo de texto");
+  dl.addEventListener("click", function(){
+    descargarTxt(p, p.variantes.map(function(v, i){ return sustituir(v.prompt, valoresDe(i)); }));
+  });
+  head.appendChild(dl);
+  section.appendChild(head);
+
+  if (p.modo === "mejorar" && (p.analisis || p.correcciones)) {
+    var corr = document.createElement("div"); corr.className = "correcciones";
+    var html = "";
+    if (p.analisis && p.analisis.length) {
+      html += "<p>Análisis de tu prompt original</p><ul>" + p.analisis.map(function(c){
+        return "<li>" + (c.ok ? "✓ " : "— ") + esc(c.nombre) +
+          (c.ok ? "" : ": faltaba (" + esc(minusculaInicial(c.detalle)) + ")") + "</li>";
+      }).join("") + "</ul>";
+    }
+    if (p.correcciones && p.correcciones.length) {
+      html += "<p>Qué se corrigió</p><ul>" + p.correcciones.map(function(l){
+        return "<li>• " + esc(l) + "</li>";
+      }).join("") + "</ul>";
+    }
+    corr.innerHTML = html;
+    if (p.promptOriginal) {
+      var det = document.createElement("details");
+      det.innerHTML = "<summary>Ver tu prompt original</summary>";
+      var pre = document.createElement("pre"); pre.className = "original"; pre.textContent = p.promptOriginal;
+      det.appendChild(pre); corr.appendChild(det);
+    }
+    section.appendChild(corr);
+  }
+
+  p.variantes.forEach(function(v, i){
+    section.appendChild(renderVariante(p, v, i, valoresDe, function(nombre, valor){
+      valores[i + ":" + nombre] = valor;
+    }, onUpdate));
+  });
+
+  if (p.nota) {
+    var nota = document.createElement("p"); nota.className = "nota";
+    nota.innerHTML = "<strong>Nota: </strong>" + esc(p.nota);
+    section.appendChild(nota);
+  }
+  return section;
+}
+
+function renderVariante(p, v, indice, valoresDe, onValor, onUpdate){
+  var article = document.createElement("article"); article.className = "variant";
+  var head = document.createElement("div"); head.className = "variant-head";
+  var titulo = document.createElement("div");
+  titulo.innerHTML = "<h3>Variante " + (indice + 1) + " — " + esc(v.enfoque) + "</h3>" +
+    '<p class="meta"><b>Técnica:</b> ' + esc(v.tecnica) + " · <b>Útil para:</b> " + esc(v.utilPara) + "</p>";
+  var copyBtn = document.createElement("button");
+  copyBtn.type = "button"; copyBtn.className = "copy-btn"; copyBtn.textContent = "Copiar";
+  copyBtn.setAttribute("aria-label", "Copiar variante " + (indice + 1) + " para " + p.destino);
+  head.appendChild(titulo); head.appendChild(copyBtn);
+  article.appendChild(head);
+
+  var pre = document.createElement("pre"); pre.className = "prompt";
+  function refrescar(){ pre.textContent = sustituir(v.prompt, valoresDe(indice)); }
+  refrescar();
+
+  var variables = variablesDe(v.prompt);
+  if (variables.length) {
+    var vars = document.createElement("div"); vars.className = "vars";
+    vars.innerHTML = "<p>Rellena tus datos <span>(opcional: lo que dejes vacío se copia tal cual, con corchetes)</span></p>";
+    var grid = document.createElement("div"); grid.className = "grid";
+    variables.forEach(function(nombre){
+      var wrap = document.createElement("div");
+      var id = "var-" + p.id + "-" + indice + "-" + nombre.replace(/[^a-z0-9]+/gi, "-");
+      var lab = document.createElement("label");
+      lab.className = "field"; lab.htmlFor = id; lab.textContent = "[" + nombre + "]";
+      var input = document.createElement("input");
+      input.className = "input"; input.id = id; input.type = "text";
+      input.placeholder = "Escribe: " + nombre;
+      input.setAttribute("aria-label", "Rellenar variable " + nombre + " de la variante " + (indice + 1));
+      input.addEventListener("input", function(){ onValor(nombre, input.value); refrescar(); });
+      wrap.appendChild(lab); wrap.appendChild(input); grid.appendChild(wrap);
+    });
+    vars.appendChild(grid); article.appendChild(vars);
+  }
+  article.appendChild(pre);
+  copyBtn.addEventListener("click", function(){
+    copiarTexto(sustituir(v.prompt, valoresDe(indice)), copyBtn);
+  });
+
+  var adjust = document.createElement("div"); adjust.className = "adjust";
+  adjust.innerHTML = "<p>Ajustar esta variante <span>(la otra se queda igual)</span></p>";
+  var row = document.createElement("div"); row.className = "row";
+  var free = document.createElement("div"); free.className = "free";
+  var freeInput = document.createElement("input");
+  freeInput.className = "input"; freeInput.type = "text";
+  freeInput.placeholder = "Pide un ajuste: ej. «más formal, con un ejemplo»";
+  freeInput.setAttribute("aria-label", "Pide un ajuste para la variante " + (indice + 1));
+  var freeBtn = document.createElement("button");
+  freeBtn.type = "button"; freeBtn.className = "btn btn-primary"; freeBtn.textContent = "Aplicar";
+  freeBtn.setAttribute("aria-label", "Aplicar ajuste personalizado a la variante " + (indice + 1));
+  free.appendChild(freeInput); free.appendChild(freeBtn);
+  var errMsg = document.createElement("p"); errMsg.className = "error"; errMsg.setAttribute("role", "alert"); errMsg.hidden = true;
+
+  function iterar(ajuste, instruccion){
+    hide(errMsg);
+    var actualizado = JSON.parse(JSON.stringify(p));
+    actualizado.variantes[indice] = aplicarAjuste(p, v, ajuste, instruccion);
+    onUpdate(actualizado);
+  }
+  AJUSTES_RAPIDOS.forEach(function(a){
+    var b = document.createElement("button");
+    b.type = "button"; b.className = "btn"; b.textContent = a.label;
+    b.setAttribute("aria-label", "Ajustar variante " + (indice + 1) + ": " + a.label);
+    b.addEventListener("click", function(){ iterar(a.id, ""); });
+    row.appendChild(b);
+  });
+  function pedirLibre(){
+    var texto = freeInput.value.trim();
+    if (texto.length < 3) {
+      show(errMsg, "Escribe el ajuste que quieres, por ejemplo «hazlo más formal y agrega un ejemplo».");
+      return;
+    }
+    iterar("personalizado", texto);
+  }
+  freeBtn.addEventListener("click", pedirLibre);
+  freeInput.addEventListener("keydown", function(e){ if (e.key === "Enter") pedirLibre(); });
+
+  adjust.appendChild(row); adjust.appendChild(free); adjust.appendChild(errMsg);
+  article.appendChild(adjust);
+  return article;
+}
+
+/* ============ Lista de historial ============ */
+function reutilizar(p){
+  if (p.modo === "mejorar") {
+    state.mejorar.tipo = p.tipo; state.mejorar.destino = p.destino; state.mejorar.detalle = p.detalle;
+    $("prompt-original").value = p.promptOriginal || "";
+    $("que-mejorar").value = p.restricciones || "";
+    hide($("error-original"));
+    renderMejorar(); setTab("mejorar");
+    window.setTimeout(function(){ $("form-mejorar").scrollIntoView({ behavior:"smooth", block:"start" }); }, 80);
+  } else {
+    state.crear.tipo = p.tipo; state.crear.destino = p.destino; state.crear.detalle = p.detalle;
+    $("objetivo").value = p.objetivo || ""; $("contexto").value = p.contexto || "";
+    $("tono").value = p.tono || ""; $("restricciones").value = p.restricciones || "";
+    hide($("error-objetivo")); hide($("aviso-formulario"));
+    renderCrear(); setTab("crear");
+    window.setTimeout(function(){ $("form-crear").scrollIntoView({ behavior:"smooth", block:"start" }); }, 80);
+  }
+}
+function renderHistory(){
+  var list = $("history-list");
+  list.innerHTML = "";
+  $("history-empty").hidden = state.history.length > 0;
+  state.history.forEach(function(p){
+    var li = document.createElement("li");
+    var row = document.createElement("div"); row.className = "hist-row";
+    var abierto = state.abiertoId === p.id;
+    var fecha = "";
+    try {
+      fecha = new Date(p.created_at).toLocaleString("es-MX",
+        { day:"numeric", month:"short", hour:"numeric", minute:"2-digit" });
+    } catch(e) {}
+    var open = document.createElement("button");
+    open.type = "button"; open.className = "hist-open";
+    open.setAttribute("aria-expanded", abierto ? "true" : "false");
+    open.setAttribute("aria-label", (abierto ? "Cerrar" : "Ver") + " prompt para " + p.destino + ": " + p.objetivo);
+    open.innerHTML = '<span class="obj">' + esc(p.objetivo) + '</span><span class="meta">' +
+      esc((p.modo === "mejorar" ? "Mejorado · " : "") + p.destino + " · " + tipoLabel(p.tipo) +
+        " · " + detalleLabel(p.detalle) + (fecha ? " · " + fecha : "")) + "</span>";
+    open.addEventListener("click", function(){
+      state.abiertoId = abierto ? null : p.id;
+      renderHistory();
+    });
+    var reuse = document.createElement("button");
+    reuse.type = "button"; reuse.className = "hist-btn"; reuse.textContent = "Reutilizar";
+    reuse.setAttribute("aria-label", "Reutilizar en el formulario: " + p.objetivo);
+    reuse.addEventListener("click", function(){ reutilizar(p); });
+    var del = document.createElement("button");
+    del.type = "button"; del.className = "hist-del"; del.textContent = "Eliminar";
+    del.setAttribute("aria-label", "Eliminar del historial: " + p.objetivo);
+    del.addEventListener("click", function(){
+      state.history = state.history.filter(function(x){ return x.id !== p.id; });
+      lsSet(LS_HISTORY, state.history);
+      if (state.resultado && state.resultado.id === p.id) {
+        state.resultado = null; $("result-wrap").hidden = true; $("result-wrap").innerHTML = "";
+      }
+      if (state.abiertoId === p.id) state.abiertoId = null;
+      renderHistory();
+    });
+    row.appendChild(open); row.appendChild(reuse); row.appendChild(del);
+    li.appendChild(row);
+    if (abierto) {
+      var body = document.createElement("div"); body.className = "hist-body";
+      body.appendChild(renderResultado(p, function(actualizado){
+        if (state.resultado && state.resultado.id === actualizado.id) mostrarResultado(actualizado);
+        actualizarEnHistorial(actualizado);
+      }));
+      li.appendChild(body);
+    }
+    list.appendChild(li);
+  });
+}
+</script>
+<script>
+"use strict";
+/* ============ Crear prompt ============ */
+$("objetivo").addEventListener("input", function(){
+  if ($("objetivo").value.trim().length >= 3) hide($("error-objetivo"));
+});
+$("btn-generar").addEventListener("click", function(){
+  var objetivo = $("objetivo").value.trim();
+  if (objetivo.length < 3) {
+    show($("error-objetivo"), "Cuéntame qué quieres lograr: una frase basta, por ejemplo «mensajes de seguimiento para clientes».");
+    $("objetivo").focus();
+    return;
+  }
+  hide($("error-objetivo"));
+  var d = {
+    tipo:state.crear.tipo, destino:state.crear.destino, detalle:state.crear.detalle,
+    objetivo:objetivo, contexto:$("contexto").value.trim(),
+    tono:$("tono").value.trim(), restricciones:$("restricciones").value.trim()
+  };
+  var p = {
+    id: Date.now(), modo:"crear", tipo:d.tipo, destino:d.destino,
+    objetivo:d.objetivo, contexto:d.contexto, tono:d.tono, restricciones:d.restricciones,
+    detalle:d.detalle, variantes:generarVariantes(d), nota:notaDestino(d.destino),
+    promptOriginal:"", correcciones:[], analisis:[],
+    created_at:new Date().toISOString()
+  };
+  hide($("aviso-formulario"));
+  guardarEnHistorial(p);
+  mostrarResultado(p);
+});
+
+/* ============ Mejorar un prompt ============ */
+$("prompt-original").addEventListener("input", function(){
+  if ($("prompt-original").value.trim().length >= 10) hide($("error-original"));
+});
+$("btn-mejorar").addEventListener("click", function(){
+  var original = $("prompt-original").value.trim();
+  if (original.length < 10) {
+    show($("error-original"), "Pega tu prompt completo: con una frase muy corta no hay mucho que mejorar.");
+    $("prompt-original").focus();
+    return;
+  }
+  hide($("error-original"));
+  var d = {
+    tipo:state.mejorar.tipo, destino:state.mejorar.destino, detalle:state.mejorar.detalle,
+    original:original, queMejorar:$("que-mejorar").value.trim()
+  };
+  var r = generarMejora(d);
+  var p = {
+    id: Date.now(), modo:"mejorar", tipo:d.tipo, destino:d.destino,
+    objetivo:"Mejorar: " + original.replace(/\s+/g, " ").slice(0, 160),
+    contexto:"", tono:"", restricciones:d.queMejorar,
+    detalle:d.detalle, variantes:r.variantes, nota:notaDestino(d.destino),
+    promptOriginal:original, correcciones:r.correcciones, analisis:r.analisis,
+    created_at:new Date().toISOString()
+  };
+  guardarEnHistorial(p);
+  mostrarResultado(p);
+});
+
+/* ============ Idea en bruto ============ */
+function intencionActual(){
+  var sel = null;
+  INTENCIONES.forEach(function(x){ if (x.label === state.idea.intencion) sel = x; });
+  return sel;
+}
+function renderIntenciones(){
+  var c = $("intenciones"); c.innerHTML = "";
+  INTENCIONES.forEach(function(x){
+    var b = document.createElement("button");
+    b.type = "button"; b.className = "chip"; b.setAttribute("role", "radio");
+    b.setAttribute("aria-checked", state.idea.intencion === x.label ? "true" : "false");
+    b.setAttribute("aria-label", "Intención: " + x.label);
+    b.textContent = x.label;
+    b.addEventListener("click", function(){
+      state.idea.intencion = state.idea.intencion === x.label ? "" : x.label;
+      renderIntenciones();
+      actualizarPlaceholderIdea();
+    });
+    c.appendChild(b);
+  });
+}
+function actualizarPlaceholderIdea(){
+  var sel = intencionActual();
+  $("idea").placeholder = sel ? sel.ejemplo :
+    "Ej.: quiero un mensaje para vender mi curso a personas que preguntaron y no contestaron";
+}
+$("idea").addEventListener("input", function(){
+  if ($("idea").value.trim().length >= 3) hide($("error-idea"));
+});
+function deducirDesdeIdea(idea){
+  var sel = intencionActual();
+  if (sel) return { tipo:sel.tipo, destino:sel.destino, preguntas:sel.preguntas };
+  var t = idea.toLowerCase();
+  if (contiene(t, ["imagen","foto","dibujo","ilustración","ilustracion","logo","cartel","portada"]))
+    return { tipo:"imagen", destino:"DALL·E / GPT Image", preguntas:INTENCIONES[3].preguntas };
+  if (contiene(t, ["video","reel","clip","tiktok","animación","animacion"]))
+    return { tipo:"video", destino:"Veo", preguntas:INTENCIONES[4].preguntas };
+  if (contiene(t, ["código","codigo","programa","error","página web","pagina web","app","script","función","funcion"]))
+    return { tipo:"codigo", destino:"Cursor", preguntas:INTENCIONES[5].preguntas };
+  if (contiene(t, ["clase","alumno","enseñar","ensenar","taller","sesión","sesion"]))
+    return { tipo:"texto", destino:"Claude", preguntas:INTENCIONES[2].preguntas };
+  if (contiene(t, ["vender","cliente","venta","negocio"]))
+    return { tipo:"texto", destino:"ChatGPT", preguntas:INTENCIONES[0].preguntas };
+  if (contiene(t, ["estudiar","examen","aprender","resumen","tema"]))
+    return { tipo:"texto", destino:"ChatGPT", preguntas:INTENCIONES[1].preguntas };
+  return { tipo:"texto", destino:"ChatGPT", preguntas:PREGUNTAS_GENERALES };
+}
+function renderPreguntas(){
+  var wrap = $("preguntas");
+  wrap.innerHTML = "";
+  if (!state.idea.preguntas.length || !state.idea.sugerencia) { wrap.hidden = true; return; }
+  var intro = document.createElement("p");
+  intro.className = "intro"; intro.setAttribute("role", "status");
+  intro.innerHTML = "Para tu idea te sugiero un prompt de <strong>" +
+    esc(tipoLabel(state.idea.sugerencia.tipo).toLowerCase()) + "</strong> para <strong>" +
+    esc(state.idea.sugerencia.destino) + "</strong>. Solo necesito esto:";
+  wrap.appendChild(intro);
+
+  state.idea.preguntas.forEach(function(q, i){
+    var fs = document.createElement("fieldset");
+    var legend = document.createElement("legend");
+    legend.textContent = (i + 1) + ". " + q.pregunta;
+    fs.appendChild(legend);
+    var row = document.createElement("div");
+    row.className = "chip-row"; row.style.marginTop = ".5rem";
+    row.setAttribute("role", "radiogroup"); row.setAttribute("aria-label", q.pregunta);
+    q.opciones.forEach(function(op){
+      var b = document.createElement("button");
+      b.type = "button"; b.className = "chip"; b.setAttribute("role", "radio");
+      var activa = state.idea.respuestas[i] === op && !(state.idea.otras[i] || "").trim();
+      b.setAttribute("aria-checked", activa ? "true" : "false");
+      b.setAttribute("aria-label", "Respuesta a «" + q.pregunta + "»: " + op);
+      b.textContent = op;
+      b.addEventListener("click", function(){
+        state.idea.respuestas[i] = op; state.idea.otras[i] = "";
+        hide($("error-idea"));
+        renderPreguntas();
+      });
+      row.appendChild(b);
+    });
+    fs.appendChild(row);
+    var otra = document.createElement("input");
+    otra.className = "input"; otra.type = "text"; otra.style.marginTop = ".5rem";
+    otra.placeholder = "O escríbelo con tus palabras…";
+    otra.value = state.idea.otras[i] || "";
+    otra.setAttribute("aria-label", "Otra respuesta a: " + q.pregunta);
+    otra.addEventListener("input", function(){ state.idea.otras[i] = otra.value; });
+    fs.appendChild(otra);
+    wrap.appendChild(fs);
+  });
+
+  var btn = document.createElement("button");
+  btn.type = "button"; btn.className = "generate";
+  btn.textContent = "Rellenar el formulario por mí";
+  btn.setAttribute("aria-label", "Rellenar el formulario con mis respuestas");
+  btn.addEventListener("click", rellenarDesdeIdea);
+  wrap.appendChild(btn);
+  var nota = document.createElement("p");
+  nota.className = "status center";
+  nota.textContent = "Después podrás revisar y cambiar todo antes de generar.";
+  wrap.appendChild(nota);
+  wrap.hidden = false;
+}
+$("btn-idea").addEventListener("click", function(){
+  var idea = $("idea").value.trim();
+  if (idea.length < 3) {
+    show($("error-idea"), "Cuéntame tu idea en una frase, como se la dirías a una persona. Por ejemplo: «quiero un mensaje para vender mi curso».");
+    $("idea").focus();
+    return;
+  }
+  hide($("error-idea"));
+  var deducido = deducirDesdeIdea(idea);
+  state.idea.preguntas = deducido.preguntas;
+  state.idea.sugerencia = { tipo:deducido.tipo, destino:deducido.destino };
+  state.idea.respuestas = {}; state.idea.otras = {};
+  renderPreguntas();
+  window.setTimeout(function(){
+    $("preguntas").scrollIntoView({ behavior:"smooth", block:"start" });
+  }, 80);
+});
+function rellenarDesdeIdea(){
+  var respuestas = [];
+  state.idea.preguntas.forEach(function(q, i){
+    var respuesta = (state.idea.otras[i] || "").trim() || state.idea.respuestas[i] || "";
+    if (respuesta) respuestas.push({ campo:q.campo, pregunta:q.pregunta, respuesta:respuesta });
+  });
+  if (!respuestas.length) {
+    show($("error-idea"), "Responde al menos una pregunta tocando una opción, y relleno el formulario por ti.");
+    return;
+  }
+  hide($("error-idea"));
+  var sug = state.idea.sugerencia || { tipo:"texto", destino:"ChatGPT" };
+  var idea = limpio($("idea").value);
+  var objetivo = idea.replace(/^quiero\s+/i, "").replace(/^necesito\s+/i, "");
+  objetivo = objetivo.charAt(0).toUpperCase() + objetivo.slice(1);
+  var contexto = "", tono = "", restricciones = "";
+  respuestas.forEach(function(r){
+    if (r.campo === "objetivoExtra") objetivo += ". Meta: " + minusculaInicial(r.respuesta);
+    else if (r.campo === "contexto") contexto = r.respuesta;
+    else if (r.campo === "tono") tono = r.respuesta;
+    else if (r.campo === "restricciones") restricciones = r.respuesta;
+  });
+  if (state.idea.intencion && !contexto) contexto = "Intención: " + state.idea.intencion.toLowerCase();
+  state.crear.tipo = sug.tipo; state.crear.destino = sug.destino; state.crear.detalle = "estandar";
+  $("objetivo").value = objetivo;
+  $("contexto").value = contexto;
+  $("tono").value = tono;
+  $("restricciones").value = restricciones;
+  hide($("error-objetivo"));
+  show($("aviso-formulario"),
+    "Tu idea ya está en el formulario. Te sugiero usar " + sug.destino +
+    ". Revísalo, ajusta lo que quieras y genera tus prompts.");
+  renderCrear();
+  setTab("crear");
+  window.setTimeout(function(){
+    $("form-crear").scrollIntoView({ behavior:"smooth", block:"start" });
+  }, 80);
+}
+
+/* ============ Inicio ============ */
+renderCrear();
+renderMejorar();
+renderIntenciones();
+actualizarPlaceholderIdea();
+renderHistory();
+</script>
+</body>
+</html>
